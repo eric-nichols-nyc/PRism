@@ -1,0 +1,17 @@
+{
+  "name": "prism",
+  "private": true,
+  "workspaces": ["frontend"],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "uv run --directory backend uvicorn app.main:app --reload --port 8000",
+    "dev:web": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace frontend",
+    "lint": "npm run lint --workspace frontend && uv run --directory backend ruff check .",
+    "test": "uv run --directory backend pytest"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

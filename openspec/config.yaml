@@ -1,0 +1,48 @@
+schema: spec-driven
+
+context: |
+  PRism is a multi-agent AI-powered GitHub pull request
+  review application.
+
+  Architecture:
+    - React + Vite + TypeScript frontend
+    - Python + FastAPI backend
+    - OpenAI Agents SDK
+    - Python asyncio orchestration
+    - Server-Sent Events
+    - In-memory review state
+
+  Project documentation:
+    - docs/IDEA.md — Product vision and MVP scope
+    - docs/TECH-STACK.md — Technology decisions
+    - docs/ARCHITECTURE.md — System architecture
+    - docs/FLOWS.md — User and system workflows
+    - docs/DESIGN.md — Visual design direction
+    - docs/ROADMAP.md — Implementation sequence
+
+  Read relevant project documentation before proposing
+  or implementing changes.
+
+  Follow repository instructions in AGENTS.md.
+
+rules:
+  proposal:
+    - Keep changes focused on a single feature.
+    - Identify dependencies and out-of-scope functionality.
+    - Avoid introducing unnecessary infrastructure.
+
+  specs:
+    - Include measurable acceptance criteria.
+    - Include relevant failure and edge cases.
+    - Describe observable application behavior.
+
+  design:
+    - Respect existing architectural boundaries.
+    - Explain significant technical decisions.
+    - Reference existing design documentation for UI changes.
+
+  tasks:
+    - Break implementation into small, testable tasks.
+    - Include automated testing.
+    - Include verification steps.
+    - Update the roadmap when the feature is complete.
