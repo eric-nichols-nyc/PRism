@@ -12,13 +12,14 @@ The React and TypeScript app lives in `frontend/`. The FastAPI app lives in
 
 ## Local development
 
-Use Node.js 24 with npm, Python 3.12, and uv. If you use nvm, run `nvm use`
-to select the Node version in `.nvmrc`.
+Use Node.js 24, pnpm, Python 3.12, and uv. If you use nvm, run `nvm use`
+to select the Node version in `.nvmrc`. The root `package.json` pins the pnpm
+version. If pnpm is missing, run `corepack enable pnpm` with Node.js 24 active.
 
 ```sh
-npm ci
+pnpm install --frozen-lockfile
 uv sync --directory backend --locked
-npm run dev
+pnpm run dev
 ```
 
 Open [PRism](http://localhost:5173/). The starter page checks
@@ -33,11 +34,11 @@ When serving the production build, route `/api` to FastAPI on the same origin.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev:web` | Start Vite only |
-| `npm run dev:api` | Start FastAPI with automatic reload |
-| `npm run lint` | Check the frontend with Oxlint and the backend with Ruff |
-| `npm test` | Run the FastAPI tests with pytest |
-| `npm run build` | Type-check the frontend and build it into `frontend/dist/` |
+| `pnpm run dev:web` | Start Vite only |
+| `pnpm run dev:api` | Start FastAPI with automatic reload |
+| `pnpm run lint` | Check the frontend with Oxlint and the backend with Ruff |
+| `pnpm test` | Run the FastAPI tests with pytest |
+| `pnpm run build` | Type-check the frontend and build it into `frontend/dist/` |
 
 ## OpenSpec and Codex
 

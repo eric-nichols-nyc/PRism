@@ -15,7 +15,7 @@ for the review lifecycle.
 | Agents | OpenAI Agents SDK with Python asyncio orchestration |
 | Client communication | REST for requests and reports, Server-Sent Events (SSE) for progress |
 | State | In memory, one backend process with one worker |
-| Package management | npm workspaces for JavaScript and TypeScript, uv for Python |
+| Package management | pnpm workspace for JavaScript and TypeScript, uv for Python |
 | Linting | Oxlint for the frontend, Ruff for the backend |
 | Backend tests | pytest |
 

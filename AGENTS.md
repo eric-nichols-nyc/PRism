@@ -80,14 +80,14 @@ before creating one. Use the matching [Codex skill](.agents/skills/) for each st
 
 ## Local checks
 
-Run commands from the repository root with Node.js 24, npm, Python 3.12, and uv.
+Run commands from the repository root with Node.js 24, pnpm, Python 3.12, and uv.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Vite and FastAPI together |
-| `npm run lint` | Run Oxlint and Ruff |
-| `npm test` | Run backend tests with pytest |
-| `npm run build` | Type-check and build the frontend |
+| `pnpm run dev` | Start Vite and FastAPI together |
+| `pnpm run lint` | Run Oxlint and Ruff |
+| `pnpm test` | Run backend tests with pytest |
+| `pnpm run build` | Type-check and build the frontend |
 
 For UI changes, also exercise the affected flow in the browser at desktop and
 mobile widths. Report which checks ran and any remaining gaps.
