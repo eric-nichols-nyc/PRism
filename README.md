@@ -22,10 +22,16 @@ uv sync --directory backend --locked
 pnpm run dev
 ```
 
-Open [PRism](http://localhost:5173/). The starter page checks
-[`GET /api/health`](http://localhost:5173/api/health) every ten seconds and
-links to the [interactive API docs](http://localhost:5173/api/docs).
-Press Ctrl+C to stop both servers.
+Open [PRism](http://localhost:5173/). You can type and edit a public GitHub
+pull request URL. Preview is currently unavailable, so the URL stays on the
+page and no request is sent. Press Ctrl+C to stop both servers.
+
+To run just the submission screen, run `pnpm install --frozen-lockfile` and
+`pnpm run dev:web`. Open the URL Vite prints. No Python setup is needed.
+
+With both servers running, you can visit
+[`GET /api/health`](http://localhost:5173/api/health) and the
+[interactive API docs](http://localhost:5173/api/docs) directly.
 
 Vite proxies `/api` to FastAPI at `http://127.0.0.1:8000` during development.
 When serving the production build, route `/api` to FastAPI on the same origin.
@@ -39,6 +45,19 @@ When serving the production build, route `/api` to FastAPI on the same origin.
 | `pnpm run lint` | Check the frontend with Oxlint and the backend with Ruff |
 | `pnpm test` | Run the FastAPI tests with pytest |
 | `pnpm run build` | Type-check the frontend and build it into `frontend/dist/` |
+
+## Browser tests
+
+After installing the workspace dependencies, install the Chromium headless shell
+once and run the tests from the repository root.
+
+```sh
+pnpm --filter frontend exec playwright install chromium --only-shell
+pnpm --filter frontend run test:browser
+```
+
+Playwright starts and stops its own Vite server on port 4173. The submission
+screen tests run without FastAPI or provider keys.
 
 ## OpenSpec and Codex
 
