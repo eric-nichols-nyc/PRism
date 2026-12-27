@@ -1,0 +1,183 @@
+# PRism MVP roadmap
+
+A developer previews a public GitHub pull request, confirms the revision, follows
+three specialists and a lead reviewer, and receives a validated, read-only report.
+
+Build the full journey with simulated reviews first. That lets us test failures,
+reconnection, and partial coverage before model behavior or cost enters the picture.
+
+## How to use this plan
+
+Each numbered item is one candidate OpenSpec change. All are planned. The names
+below are for tracking and do not imply an existing proposal. **Needs** lists
+direct dependencies by number. Phases group milestones, so independent work can
+start as soon as its dependencies are met.
+
+| Phase | Changes | Milestone |
+| --- | --- | --- |
+| [1. Preview](#1-preview) | 01–03 | A developer can inspect a public PR without starting a review. |
+| [2. Execution and progress](#2-execution-and-progress) | 04–08 | A confirmed, simulated run continues through a disconnect. |
+| [3. Results and recovery](#3-results-and-recovery) | 09–10 | The entire browser journey works with deterministic outcomes. |
+| [4. Review engine](#4-review-engine) | 11–15 | The same journey works with revision-scoped tools and four agents. |
+| [5. Public access](#5-public-access) | 16 | Review admission is bounded and release checks are repeatable. |
+
+Start **01** and **02** independently. After **02**, repository work in **11** can
+proceed alongside the UI. After **04**, confirmation, report retrieval, and admission
+controls can be tested separately. The report comes before the stream so tests can
+prove that results are readable the instant completion is announced.
+
+The [product scope](IDEA.md), [user flows](USER_FLOWS.md), and [system flows](SYSTEM_FLOWS.md)
+describe the intended experience. The [API guide](API-CONTRACT.md) describes shared
+conventions. FastAPI-generated OpenAPI owns implemented REST details. Set exact
+routes, payloads, policy values, and tools in the relevant feature change.
+
+## 1. Preview
+
+### 01 · `establish-ui-foundation`
+
+**Needs** none. Build the responsive shell for the [submission view](DESIGN.md#visual-references).
+
+- At desktop and mobile widths, the header, URL field, and primary action fit without horizontal scrolling. The dark theme, typography, and centered layout follow the design guide.
+- A browser or component test can focus the field and reach the action by keyboard. With reduced motion enabled, status information remains readable without animation.
+
+### 02 · `add-github-pr-preview`
+
+**Needs** none. Validate a public PR and retrieve metadata through FastAPI.
+
+- A simulated GitHub response produces the repository, PR number, title, author, description, branches, revision, file count, additions, and deletions.
+- Invalid URLs, inaccessible PRs, GitHub failures, and rate limits produce actionable errors. Test both sides of each configured size limit and include retry timing when available.
+- Every preview path creates zero reviews and makes zero model calls.
+
+### 03 · `add-pr-submission-experience`
+
+**Needs** 01, 02. Connect the URL form to preview.
+
+- A valid submission shows loading followed by the matching preview. Editing the URL invalidates that preview. An earlier response arriving late cannot restore it.
+- An invalid or oversized submission shows a correction the developer can make and keeps the URL editable. No preview action starts a review.
+
+## 2. Execution and progress
+
+### 04 · `add-review-sessions`
+
+**Needs** 02. Start a single in-memory attempt against a confirmed revision. Use a controlled runner for tests.
+
+- Confirming a current preview returns a unique ID and starts the runner once with zero SSE subscribers. A repeated delivery of the same confirmation cannot launch a second run.
+- Missing confirmation or a changed revision starts no work. A changed PR requires a refreshed preview.
+- Initialization failure ends in **Failed**. With a simulated clock or a fresh backend process, expired or lost sessions are unavailable. Looking one up cannot recreate it.
+
+### 05 · `confirm-review-start`
+
+**Needs** 03, 04. Connect the explicit start action to the session lifecycle.
+
+- Only confirming the current preview starts a review. Rapid repeated clicks send one start request and the UI follows the returned ID.
+- If the PR revision changes between preview and start, the UI shows updated metadata and waits for another confirmation. A rejected start leaves a recoverable error.
+
+### 06 · `add-validated-review-reports`
+
+**Needs** 04. Publish and retrieve results using simulated specialist outcomes and lead decisions.
+
+- Test all six rows of the [outcome matrix](ARCHITECTURE.md#review-outcomes). Completed and partial reports include summary, duration, coverage, and severity-ordered findings. A partial report names missing specialists even with zero findings.
+- Repeated reads return the same report and revision-specific GitHub links. Pending, failed, expired, and unknown reviews never return drafts or a successful empty report.
+
+### 07 · `add-review-event-stream`
+
+**Needs** 06. Stream review progress for an existing ID.
+
+- First connection, reconnection, and late subscription each begin with the current state. Disconnecting and reconnecting leave the runner count at one. Two concurrent review IDs receive only their own updates.
+- Events show stages and agent states without draft findings. On completed or partial notification, an immediate REST read succeeds. A failed run signals failure. All three terminal outcomes end the stream.
+
+### 08 · `add-live-review-dashboard`
+
+**Needs** 05, 07. Render the [connected specialist-to-lead layout](DESIGN.md#active-review).
+
+- Scripted events update each specialist, the lead, elapsed time, and activity feed. The lead stays queued until the specialists finish. A failed specialist is visible while the others continue.
+- A dropped stream shows reconnection and recovers on the same ID without another start request. A terminal snapshot stops reconnection. No draft finding appears.
+
+## 3. Results and recovery
+
+### 09 · `add-review-results-experience`
+
+**Needs** 08. Present the validated report on completion or partial completion.
+
+- The client fetches the matching report. Summary counts match the displayed findings, ordered critical through low. Each finding expands and collapses. It shows the issue, impact, written recommendation, and file and line link that opens the reviewed code in a new tab.
+- Fixtures distinguish a complete review with zero findings, a partial review with zero findings and named gaps, and a failed review. A report fetch error never appears as a clean review.
+
+### 10 · `add-review-recovery-and-reruns`
+
+**Needs** 09. Support Retry, Review again, and New review.
+
+- For a failure, timeout, restart, or expired session, explain what happened and preserve the URL where available. Retry and Review again fetch a fresh preview. Neither starts work until explicit confirmation creates a new ID.
+- New review accepts a different URL. Late messages from the previous attempt cannot change the new view.
+
+**Milestone check.** In the browser, run from submission to results with simulated
+GitHub and model responses. Repeat with one specialist failing, then with lead
+validation failing. Disconnect during one run and verify that only an explicitly
+confirmed retry increases the execution count.
+
+## 4. Review engine
+
+### 11 · `add-repository-context-tools`
+
+**Needs** 02. Provide read-only access to a reviewed revision.
+
+- With a fixed GitHub fixture, retrieve the diff, tree, and changed and unchanged files. Moving the branch after confirmation leaves these reads pinned to the reviewed revision.
+- Reject out-of-scope reads and enforce configured budgets. Exercise generated files and missing or truncated diffs under the ingestion policy. Missing evidence cannot be presented as inspected code.
+- A fixture containing instructions to execute code or change repositories cannot trigger execution, writes, or access beyond the reviewed repository.
+
+### 12 · `add-specialist-review-agents`
+
+**Needs** 11. Define the three independent roles with the OpenAI Agents SDK.
+
+- Run Correctness, Architecture, and Testing separately with simulated provider responses. Each receives its own specialty and the same initial context, can request supporting files, and returns structured internal findings.
+- A valid empty response counts as success. Malformed output and provider failures are distinguishable from zero findings. No specialist can invoke another agent or publish a report.
+
+### 13 · `add-parallel-review-orchestration`
+
+**Needs** 04, 12. Coordinate the specialists with Python asyncio.
+
+- In a controlled test, all three specialists start before any is released to finish. Changing completion order preserves role attribution and coverage.
+- A specialist timeout or failure leaves successful outputs intact. After all three settle, invoke a simulated lead once if any succeeded, including an empty success. If all fail, invoke it zero times and mark the run failed.
+- Simulate a depleted token budget and an overall timeout. Verify the configured limits stop further work and the session reaches a terminal outcome.
+
+### 14 · `add-lead-review-validation`
+
+**Needs** 06, 12. Validate specialist output in a single lead pass.
+
+- Supply overlapping, conflicting, and unsupported findings against known code. With a scripted lead response, the report contains one entry per supported issue, resolves conflicting advice, omits unsupported claims, and orders retained findings by severity.
+- A successful pass may dismiss every finding. A failed pass produces **Failed** and publishes no specialist drafts, even if all three specialists succeeded.
+
+### 15 · `connect-review-engine`
+
+**Needs** 07, 13, 14. Connect confirmed sessions to the repository tools, specialists, and lead. Keep the browser contract stable.
+
+- Run the actual orchestration with simulated external providers. One confirmed revision flows through context loading, parallel analysis, validation, SSE, and report retrieval under one ID. No provider credentials reach the client.
+- Repeat the six outcome cases through the integrated backend. Verify missing coverage, lead invocation counts, report availability, and terminal events against the same expectations as **06** and **07**.
+
+## 5. Public access
+
+### 16 · `add-public-review-admission-controls`
+
+**Needs** 04. Bound anonymous usage before opening the service to the public.
+
+- With configured rate and concurrency limits, requests within capacity proceed. An excess start returns an actionable restriction without launching work or calling a model.
+- Completion, failure, and timeout release capacity. A controlled clock verifies that requests can proceed again after the rate window. Reconnecting to a running review consumes no new review slot.
+
+### Release checks
+
+After **10**, **15**, and **16**, verify the combined product.
+
+- Repeat the browser milestone against the integrated engine with simulated providers at desktop and mobile widths. Include reduced motion and a stale preview.
+- Separately evaluate known-issue and clean public PRs with the selected model. Record misses, false positives, latency, and cost to inform the [remaining technology decisions](TECH-STACK.md#decisions-for-the-relevant-openspec-changes).
+- Verify the chosen host with one backend worker. Check cold start, timely SSE delivery during a long review, reconnection, report retrieval, and recovery after a restart.
+
+## Completing a change
+
+For each item, automate the listed scenarios with simulated GitHub and model
+responses. Use controlled clocks and fixtures where timing or failures matter.
+Follow the [project checks](../AGENTS.md#local-checks), exercise affected UI flows
+at both widths, and run `openspec validate --all --strict`. When the change is
+complete, mark its entry complete and link the resulting OpenSpec record here.
+
+Keep V1 read-only. Private repositories, authentication, persistent history,
+refresh recovery, cancellation, interactive diffs, and copyable code suggestions
+remain [outside scope](IDEA.md#outside-v1).

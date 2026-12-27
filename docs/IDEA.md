@@ -1,49 +1,48 @@
-# What we're building
+# PRism product scope
 
-Prism is a multi-agent, AI-powered code review application that helps developers identify potential issues and improve code quality in GitHub pull requests.Using specialized agents
+PRism helps developers review public GitHub pull requests. Three specialists
+examine the changes independently. A lead reviewer checks their findings before
+the developer sees a consolidated report. The developer decides what to change.
 
-## Core feature 1: Github pull request submissions
+## Submit and confirm a pull request
 
-- A developer submits a GitHub pull request URL.
-- PRism retrieves the repo structure
-- PRism retrieves the PR
+The developer submits a public GitHub PR URL. PRism checks accessibility and
+review limits, then previews the PR and its change counts. The developer can edit
+the URL or explicitly confirm the preview. Only confirmation starts a review.
+If the PR changes, PRism asks the developer to confirm an updated preview.
 
-## Core feature 2: Parallel multi-agent code review
+## Review in parallel
 
-- Specialized AI agents review the pull request simultaneously.
-- Each agent evaluates proposed changes according to its area of expertise.
-- Agents independently inspect modified and unmodified repository files to understand dependencies, existing patterns, and potential impacts.
-- Each agent produces structured findings, including the issue, severity, code location, and recommended solution.
+Correctness, Architecture, and Testing examine the same revision in parallel.
+Each specialist can read changed and supporting files to understand dependencies,
+existing patterns, and potential impacts. They return structured findings to
+the lead reviewer.
 
-## Core feature 3: Real-time review activity
+## Follow progress
 
-- Developers can monitor the overall review progress in real time.
-- Each agent displays its current status (queued, reviewing, completed, or failed).
+The developer can follow each agent's status and key milestones in real time.
+A temporary disconnection leaves the review running. Retrying a failed review
+requires a fresh preview and explicit confirmation.
 
-## Core feature 4: Agent Collaboration and validation
+## Validate and prioritize findings
 
-- A lead reviewer agent collects all findings from specialist agents.
-- The lead reviewer evaluates each Finding against the code and the repo context.
-- The lead reviewer identifies duplicate, conflicting, or unsupported findings.
-- Findings are confirmed, revised, or dismissed before inclusion in the final review.
+In one pass, the lead reviewer checks evidence, resolves conflicts, and
+consolidates duplicates. The lead can confirm, revise, or dismiss findings.
+The report summarizes the main concerns and identifies any missing specialist
+coverage. Each validated finding explains the issue, its impact, the affected
+code, and a recommended solution. Severity runs from critical to high, medium,
+and low.
 
-## Core feature 5: Consolidated review recommendations
+A full or partial review can yield zero findings. The [outcome matrix](ARCHITECTURE.md#review-outcomes)
+explains how the report distinguishes those cases from failure.
 
-- Developers receive a unified review containing all validated findings.
-- Findings are prioritized by severity (critical, high, medium, low).
-- Each finding includes a description, potential impact, affected code location, and recommended solution.
-- Suggested code changes can be copied when available.
-- A summary highlights the most significant concerns and overall review outcome.
+## Outside V1
 
-## Out of scope for V1
+- Private repositories, user accounts, and authentication.
+- Repository writes, GitHub comments, approvals, commits, or merges.
+- Interactive diffs and copyable code suggestions. V1 provides written recommendations.
+- Direct agent-to-agent communication and live, unvalidated findings.
+- Persistent history, cancellation, and resuming after a refresh or browser close.
 
-- Private repositories and user authentication.
-- Automatic code modifications, commits, or merges.
-- Interactive code diff viewer.
-- Direct agent-to-agent communication.
-- Persistent review history.
-- Posting review comments to GitHub.
-
-## End Resut
-
-A developer submits a public GitHub PR, watches three specialized agents independently review the code, and receives a consolidated, validated report from a lead reviewer.
+See the [user flows](USER_FLOWS.md) and [system flows](SYSTEM_FLOWS.md) for the
+developer experience and backend behavior.

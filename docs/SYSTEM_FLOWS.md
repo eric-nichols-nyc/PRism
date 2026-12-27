@@ -1,18 +1,18 @@
-# PRism — System Flows (v1)
+# PRism system flows
 
-> This document describes how developers interact with PRism and how the system responds to those interactions.
+See the [user flows](USER_FLOWS.md) for the developer experience and the
+[API contract](API-CONTRACT.md) for shared terminology and proposed endpoints.
 
-##  System workflows
-
-### Workflow A — Pull request ingestion
+## Workflow A — Pull request ingestion
 
 PRism retrieves and validates the information required to initiate a review.
 
 ```mermaid
 flowchart TD
     A[React Client] --> B[FastAPI]
-    B --> C[Validate PR URL]
-    C --> D[GitHub API]
+    B --> C{Valid public GitHub PR URL?}
+    C -->|No| K[Return validation error]
+    C -->|Yes| D[GitHub API]
     D --> E[Retrieve PR metadata]
     E --> F{Accessible?}
     F -->|No| G[Return access error]
@@ -27,40 +27,45 @@ flowchart TD
     classDef success fill:#123b32,stroke:#34d399,color:#fff
 
     class A client
-    class B,C,E backend
+    class B,E backend
     class D external
-    class F,H decision
+    class C,F,H decision
     class J success
-    class G,I backend
+    class G,I,K backend
 ```
 
-#### Responsibilities
+### Responsibilities
 
 - Parse the GitHub pull request URL.
 - Validate repository and pull request accessibility.
 - Retrieve pull request metadata.
 - Validate configurable review limits.
-- Return structured preview data.
-- Wait for developer confirmation before initiating AI analysis.
+- Return a preview of the current revision. Preview creates no review and invokes no model.
+- Run these checks again on retry or rerun. Require explicit confirmation of the refreshed preview.
 
 ---
 
-### Workflow B — Parallel agent execution
+## Workflow B — Parallel agent execution
 
-The orchestrator prepares the review context and executes specialist agents concurrently.
+After explicit confirmation, FastAPI checks that the preview is current. If the
+revision has changed, repeat workflow A and request confirmation again.
+Otherwise, the Python asyncio orchestrator starts the review without waiting
+for an event subscriber. It runs the specialists using the OpenAI Agents SDK.
 
 ```mermaid
 flowchart TD
-    A[Developer confirmation] --> B[Orchestrator]
-    B --> C[Create review session]
+    A[Current preview confirmed] --> B[FastAPI creates review session]
+    B --> C[Start orchestrator]
     C --> D[Retrieve diff and repository structure]
     D --> E[Correctness Agent]
     D --> F[Architecture Agent]
     D --> G[Testing Agent]
-    E --> H[Collect structured findings]
+    E --> H[Collect specialist outcomes]
     F --> H
     G --> H
-    H --> I[Lead Reviewer]
+    H --> J{Any specialist succeeded?}
+    J -->|Yes| I[Lead Reviewer]
+    J -->|No| K[Review failed]
 
     classDef client fill:#252344,stroke:#a78bfa,color:#fff
     classDef orchestrator fill:#421e28,stroke:#fb7185,color:#fff
@@ -69,13 +74,13 @@ flowchart TD
     classDef context fill:#422f17,stroke:#fbbf24,color:#fff
 
     class A client
-    class B,C,H orchestrator
-    class D context
+    class B,C,H,K orchestrator
+    class D,J context
     class E,F,G agent
     class I reviewer
 ```
 
-#### Specialist responsibilities
+### Specialist responsibilities
 
 | Agent        | Responsibility                                         |
 | ------------ | ------------------------------------------------------ |
@@ -83,7 +88,7 @@ flowchart TD
 | Architecture | Maintainability, separation of concerns, and complexity |
 | Testing      | Missing coverage, weak assertions, and untested cases  |
 
-#### Expected behavior
+### Expected behavior
 
 - Specialist agents execute independently and concurrently.
 - Each agent receives the same initial pull request context.
@@ -91,13 +96,15 @@ flowchart TD
 - Each agent operates within its defined specialty.
 - Agents produce structured findings using a consistent schema.
 - The orchestrator manages execution limits and failure handling.
-- The orchestrator collects available findings before validation.
+- The orchestrator collects all three outcomes before validation. A successful specialist can return zero findings.
 
 ---
 
-### Workflow C — Validation and consolidation
+## Workflow C — Validation and consolidation
 
-The lead reviewer evaluates specialist findings and produces a consolidated report.
+The lead reviewer evaluates the successful specialists’ outputs in one pass.
+If validation fails, the review fails and no draft findings are published.
+The diagram shows the successful validation path.
 
 ```mermaid
 flowchart TD
@@ -105,7 +112,7 @@ flowchart TD
     B --> C[Validate supporting evidence]
     C --> D[Remove duplicate findings]
     D --> E[Resolve conflicting findings]
-    E --> F[Confirm revise or dismiss findings]
+    E --> F[Confirm, revise or dismiss findings]
     F --> G[Prioritize by severity]
     G --> H[Generate consolidated report]
 
@@ -120,7 +127,7 @@ flowchart TD
     class H output
 ```
 
-#### Responsibilities
+### Responsibilities
 
 - Evaluate findings against relevant code and repository context.
 - Confirm that findings are supported by available evidence.
@@ -131,10 +138,10 @@ flowchart TD
 - Generate actionable recommendations.
 - Produce a consolidated review summary.
 
-#### Validation rules
+### Validation rules
 
 - A finding must be supported by available code evidence.
-- Findings should reference specific code locations.
+- Each published finding references a specific code location at the reviewed revision.
 - Agents must not invent missing repository context.
 - Potential concerns should be distinguished from confirmed issues.
 - A review may legitimately produce zero findings.
@@ -142,154 +149,61 @@ flowchart TD
 
 ---
 
-### Workflow D — Real-time communication
+## Workflow D — Real-time communication
 
-PRism uses Server-Sent Events (SSE) to communicate review progress from the backend to the frontend.
+The backend owns execution. SSE subscribers observe it. The sequence below
+shows a current preview and a client that connects while the review is active.
 
 ```mermaid
 sequenceDiagram
-    participant UI as React Client
+    participant UI as React client
     participant API as FastAPI
     participant O as Orchestrator
-    participant A as Specialist Agents
-    participant L as Lead Reviewer
-
-    UI->>API: Start review
-    API->>API: Create review session
+    UI->>API: Submit PR URL for preview
+    API-->>UI: Return preview and revision
+    UI->>API: Explicitly confirm current preview
+    API->>API: Verify revision and create review ID
+    API->>O: Start work independently of subscribers
     API-->>UI: Return review ID
-    UI->>API: Subscribe to SSE
-
-    API->>O: Execute review
-    O->>A: Start parallel analysis
-
-    loop During analysis
-        A-->>O: Agent status update
-        O-->>API: Progress event
-        API-->>UI: Stream status update
+    UI->>API: Subscribe to SSE for this ID
+    API-->>UI: Current state snapshot
+    loop While connected and running
+        O-->>API: Progress update
+        API-->>UI: Stream status without draft findings
     end
-
-    A-->>O: Structured findings
-    O->>L: Validate and consolidate
-    L-->>O: Final review report
-    O-->>API: Review completed
-    API-->>UI: Stream completion event
-    UI->>API: Request review results
-    API-->>UI: Consolidated report
+    alt Lead validation succeeded
+        O-->>API: Validated report and coverage
+        API->>API: Store report
+        API-->>UI: Signal completed or partial outcome
+        UI->>API: Fetch report over REST
+        API-->>UI: Return validated report
+    else Review failed
+        O-->>API: Failure
+        API-->>UI: Signal failure and offer recovery
+    end
 ```
 
-#### Proposed event types
+On connection or reconnection, send the current state first. A late subscriber
+can receive a terminal snapshot immediately. After a temporary disconnect,
+reconnect using the same ID. A terminal state ends the stream. Retrieve the
+stored report for **Completed** or **Partial**, and explain **Failed** without
+showing preliminary findings. See the [outcome matrix](ARCHITECTURE.md#review-outcomes).
 
-| Event                  | Description                          |
-| ---------------------- | ------------------------------------ |
-| `review.started`       | Review session initialized           |
-| `context.loaded`       | Repository context retrieved         |
-| `agent.queued`         | Agent waiting to begin               |
-| `agent.started`        | Agent begins analysis                |
-| `agent.completed`      | Agent completes analysis             |
-| `agent.failed`         | Agent encounters an error            |
-| `validation.started`   | Lead reviewer begins validation      |
-| `validation.completed` | Lead reviewer completes validation   |
-| `review.completed`     | Final report available               |
-| `review.failed`        | Review could not be completed        |
+### Event vocabulary under consideration
 
-#### Expected behavior
+The streaming change will settle event names and payloads. Examples include
+`review.started`, `context.loaded`, `agent.queued`, `agent.started`,
+`agent.completed`, `agent.failed`, `validation.started`, and
+`validation.completed`. Terminal updates must distinguish all three outcomes.
 
-- Each review receives a unique review ID.
-- The frontend subscribes to events associated with that review.
-- The backend maintains review state in memory.
-- The frontend receives the current review status upon connection.
-- Temporary connection interruptions trigger automatic reconnection.
-- Reconnecting does not initiate another review.
-- The event stream closes after completion or terminal failure.
-- Final review results are retrieved through a REST endpoint.
+## Application views
 
----
+| View | What it presents |
+| --- | --- |
+| Submission | URL input, validation, preview, explicit confirmation, and errors |
+| Review in progress | Initialization, connected specialist and lead statuses, consolidation, activity, reconnection, and failure recovery |
+| Review results | Full or partial report, coverage, findings or a scoped empty result, and options to review again or start over |
 
-## 5. Application views
-
-PRism consists of three primary application views.
-
-| View               | Responsibility                              |
-| ------------------ | ------------------------------------------- |
-| Submission         | URL input, validation, and PR preview        |
-| Review in progress | Agent statuses and review activity           |
-| Review results     | Summary, findings, and recommendations       |
-
-### View states
-
-| View               | Possible states                                      |
-| ------------------ | ---------------------------------------------------- |
-| Submission         | Initial, validating, loading, preview, error          |
-| Review in progress | Initializing, reviewing, validating, reconnecting, failed |
-| Review results     | Completed, no findings, partial results              |
-
-Loading, error, and empty states are handled within these three primary views.
-
----
-
-## 6. Review lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Validating
-    Validating --> Preview: Valid PR
-    Validating --> Idle: Invalid PR
-    Preview --> Idle: Change URL
-    Preview --> Initializing: Start review
-    Initializing --> Reviewing
-    Initializing --> Failed: Initialization error
-    Reviewing --> Consolidating: Analysis finished
-    Reviewing --> Failed: All specialists failed
-    Consolidating --> Completed: Full coverage
-    Consolidating --> Partial: Incomplete coverage
-    Consolidating --> Failed: Validation failed
-    Completed --> Idle: New review
-    Partial --> Idle: New review
-    Failed --> Validating: Retry
-    Failed --> Idle: New submission
-```
-
-### Review states
-
-| State         | Description                                    |
-| ------------- | ---------------------------------------------- |
-| Idle          | Waiting for developer input                    |
-| Validating    | Checking pull request accessibility and limits |
-| Preview       | Waiting for developer confirmation             |
-| Initializing  | Preparing repository context                   |
-| Reviewing     | Specialist agents analyzing code               |
-| Consolidating | Lead reviewer validating findings              |
-| Completed     | Full review successfully completed             |
-| Partial       | Review completed with incomplete coverage      |
-| Failed        | Review could not be completed                  |
-
----
-
-## 7. Out of scope for V1
-
-- Canceling an active review.
-- Resuming a review after refreshing or closing the browser.
-- Persistent review history.
-- Reviewing private repositories.
-- User accounts and authentication.
-- Live, unvalidated findings.
-- Interactive code diff viewer.
-- Direct agent-to-agent communication.
-- Automatic code modifications.
-- Posting comments to GitHub.
-- Approving or merging pull requests.
-
----
-
-## 8. Decisions pending
-
-- [ ] Maximum number of changed files per review.
-- [ ] Maximum number of changed lines per review.
-- [ ] Maximum additional files inspected per agent.
-- [ ] Maximum review duration.
-- [ ] Agent retry policy.
-- [ ] API rate limits.
-- [ ] Review session expiration.
-- [ ] Rules for handling partial review coverage.
-- [ ] Treatment of generated files and build artifacts.
+See the [lifecycle diagram](USER_FLOWS.md#4-review-lifecycle) for transitions,
+[product scope](IDEA.md) for exclusions, and [technology stack](TECH-STACK.md)
+for decisions reserved for individual features.

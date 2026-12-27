@@ -3,6 +3,13 @@
 The React and TypeScript app lives in `frontend/`. The FastAPI app lives in
 `backend/`. Run commands from the repository root.
 
+## Project documentation
+
+- [Product scope](docs/IDEA.md), [user flows](docs/USER_FLOWS.md), and [design direction](docs/DESIGN.md)
+- [Architecture](docs/ARCHITECTURE.md), [system flows](docs/SYSTEM_FLOWS.md), and [technology stack](docs/TECH-STACK.md)
+- [API conventions and proposed review endpoints](docs/API-CONTRACT.md)
+- [MVP roadmap and acceptance criteria](docs/ROADMAP.md)
+
 ## Local development
 
 Use Node.js 24 with npm, Python 3.12, and uv. If you use nvm, run `nvm use`

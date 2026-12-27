@@ -16,6 +16,14 @@
 - No sidebar.
 - Responsive across desktop and mobile.
 
+## Active review
+
+Use the [connected specialist-to-lead layout](images/Specialist%20code%20review%20workflow%20in%20progress-2.png).
+Place Correctness, Architecture, and Testing in parallel above the lead reviewer.
+Connect each specialist to the lead. Keep the activity feed below the team and
+preserve the same reading order on smaller screens. The lead waits for the
+specialists to finish before validating the available results.
+
 ## Typography
 
 - Geist Sans for interface text.
@@ -31,10 +39,11 @@
 
 ## Visual references
 
-- [Submission](references/submission.png)
-- [Preview](references/preview.png)
-- [Active review](references/review-in-progress.png)
-- [Results](references/results.png)
+- [Submission](images/PRism%20pull%20request%20review%20screen-1.png)
+- [Preview](images/Pull%20request%20review%20setup-3.png)
+- [Results](images/Search%20Component%20Review%20Complete-2.png)
 
-Use these references for composition and visual direction.
+Use the linked mockups for composition. The other progress layouts and exported
+diagrams in the images folder are earlier explorations. Follow the current
+[user flows](USER_FLOWS.md) and [system flows](SYSTEM_FLOWS.md) for behavior.
 Favor slightly more compact sizing than the mockups.

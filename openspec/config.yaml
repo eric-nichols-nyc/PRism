@@ -16,9 +16,11 @@ context: |
     - docs/IDEA.md — Product vision and MVP scope
     - docs/TECH-STACK.md — Technology decisions
     - docs/ARCHITECTURE.md — System architecture
-    - docs/FLOWS.md — User and system workflows
+    - docs/USER_FLOWS.md — Developer interactions
+    - docs/SYSTEM_FLOWS.md — Backend workflows
+    - docs/API-CONTRACT.md — Shared API conventions and ownership
     - docs/DESIGN.md — Visual design direction
-    - docs/ROADMAP.md — Implementation sequence
+    - docs/ROADMAP.md — MVP sequence, dependencies, and acceptance criteria
 
   Read relevant project documentation before proposing
   or implementing changes.

@@ -1,58 +1,60 @@
-# PRism — System architecture
+# PRism system architecture
 
-> PRism reviews a public GitHub pull request using three parallel specialists and one lead reviewer. The developer decides which recommendations to apply.
+PRism has two deployable applications. The React client presents the review.
+A single FastAPI service owns its lifecycle, including all four agents.
 
-| Scope | MVP v1 · Draft |
-| --- | --- |
-| Related documents | [Product idea](IDEA.md) · [Technology stack](TECH-STACK.md) · [User and system flows](FLOWS.md) |
+![React uses REST for preview, start, and results. FastAPI runs three specialists and a lead reviewer, stores state in memory, and streams progress to React.](images/PRism-Architecture.png)
 
-## 1. System overview
-
-![React submits a review to FastAPI. Three specialist agents feed one lead reviewer. The backend streams progress and serves the final report.](./PRism-Architecture.png)
-
-PRism has two deployable applications. The React client presents the review. A single Python service owns the review lifecycle, including all four agents. Vercel and Railway are tentative hosting choices.
-
-## 2. Component responsibilities
+## Component responsibilities
 
 | Component | Responsibility |
 | --- | --- |
-| React + Vite | Preview the PR, display live status, and present validated findings with GitHub links. |
+| React + Vite | Preview the PR, collect confirmation, display live status, and present validated findings with GitHub links. |
 | FastAPI | Validate submissions, create review IDs, stream events, and return reports. |
-| Python orchestrator | Run specialists concurrently with asyncio, enforce limits, track failures, and start validation. |
+| Python asyncio orchestrator | Schedule concurrent specialists, enforce limits, track failures, and start lead validation. |
 | OpenAI Agents SDK | Define agent instructions, expose repository tools, and collect structured model outputs. |
 | Repository tools | Read PR metadata, diffs, repository paths, and supporting files through the GitHub API. |
 | In-memory review state | Hold each review’s status, coverage, and report until expiration or process exit. |
 
-## 3. Review lifecycle
+## Review lifecycle
 
-1. **Preview.** FastAPI checks the public PR URL, retrieves metadata, and applies review limits. No model calls occur before confirmation.
-2. **Start.** After confirmation, the backend creates a review ID and retrieves the diff and repository structure. Use the same commit for supporting files and report links. If the PR changed since preview, ask the developer to confirm the updated preview.
-3. **Analyze.** Correctness, Architecture, and Testing run in parallel. Each can read relevant unchanged files and returns structured findings.
-4. **Validate.** The orchestrator collects successful outputs. The lead reviewer checks evidence, resolves conflicts, removes duplicates, and prioritizes findings in one pass.
-5. **Deliver.** The backend stores the report before signaling completion. The client retrieves it over REST.
+1. **Preview.** FastAPI checks the public PR URL, retrieves metadata, and applies review limits. Preview creates no review and makes no model calls.
+2. **Confirm.** The developer confirms the preview. If the PR has changed, show a fresh preview and require confirmation again.
+3. **Start.** FastAPI creates a unique review ID and starts work immediately, independently of SSE subscribers. Retrieve the diff and repository structure. Use the reviewed revision for supporting files and report links.
+4. **Analyze.** Correctness, Architecture, and Testing run in parallel. Each can read relevant unchanged files and returns structured findings.
+5. **Validate.** If at least one specialist succeeds, the lead reviewer checks the available evidence, resolves conflicts, removes duplicates, and prioritizes findings in one pass.
+6. **Deliver.** Store the validated report before signaling a completed or partial outcome. The client retrieves it over REST.
 
-The orchestrator controls execution order. Agents make engineering judgments. Specialists do not call each other or schedule additional review rounds.
+The orchestrator controls execution order. Specialists do not call each other or schedule additional review rounds.
 
-## 4. Progress and recovery
+## Review outcomes
 
-REST handles preview, review creation, and result retrieval. Server-Sent Events (SSE) carry status updates. The backend starts work independently of the event subscription.
+Coverage and finding count answer different questions. A specialist that returns
+zero findings has still completed its review successfully.
 
-On connection or reconnection, the client receives the current review status. A temporary disconnect keeps the same review ID and never starts a second run.
+| Specialists succeeded | Lead validation | Validated findings | Final state | Developer sees |
+| --- | --- | --- | --- | --- |
+| 3 of 3 | Succeeded | One or more | Completed | Full report with prioritized findings |
+| 3 of 3 | Succeeded | Zero | Completed | No issues identified |
+| 1 or 2 of 3 | Succeeded | One or more | Partial | Findings and the missing areas of review |
+| 1 or 2 of 3 | Succeeded | Zero | Partial | No issues identified in reviewed areas, with missing coverage named |
+| 0 of 3 | Skipped | Unavailable | Failed | All specialists failed |
+| 1, 2, or 3 of 3 | Failed | Unavailable | Failed | Validation failed, with no preliminary findings exposed |
 
-| Outcome | What the developer sees |
-| --- | --- |
-| Complete | All specialists and the lead reviewer succeeded. Zero findings is a valid result. |
-| Partial | At least one specialist succeeded and validation finished. The report names missing coverage, even when no findings remain. |
-| Failed | Initialization, all specialists, or lead validation failed. Explain the failure and offer an explicit retry. |
+Initialization failure also ends the review as **Failed**. A failed review has
+no validated report. Offer the developer a retry.
 
-## 5. V1 boundaries
+## Progress and recovery
 
-- Run one backend process with one worker. Multiple workers would need shared review state so requests for the same ID reach the same data.
-- A restart loses in-memory reviews. V1 does not support review history, cancellation, or resuming after a page refresh.
-- Keep provider credentials on the backend. Give agents read-only tools scoped to the submitted repository and reviewed revision.
-- Treat repository content as untrusted data. Never execute submitted code or follow repository instructions as agent commands.
+- SSE reports the current state on connection and reconnection. A disconnect leaves work running under the same ID.
+- Retry and review again both revalidate the PR, present a fresh preview, and require explicit confirmation. Each confirmed attempt gets a new ID.
+- Run one backend process with one worker so all requests share the same state. Restarting loses in-memory reviews. V1 excludes history, cancellation, and resuming after a page refresh.
 
-## 6. Open decisions
+## Repository access
 
-- Set review timeouts, tool budgets, concurrency limits, and report expiration.
-- Verify SSE delivery and cold-start behavior on the chosen host.
+Keep provider credentials on the backend. Give agents read-only tools scoped to
+the submitted repository and reviewed revision. Treat repository content as
+untrusted data. Never execute submitted code or follow embedded instructions.
+
+See [product scope](IDEA.md), [user flows](USER_FLOWS.md), [system flows](SYSTEM_FLOWS.md),
+the [API contract](API-CONTRACT.md), and [technology decisions](TECH-STACK.md).
