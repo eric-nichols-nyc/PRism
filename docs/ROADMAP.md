@@ -3,33 +3,83 @@
 A developer previews a public GitHub pull request, confirms the revision, follows
 three specialists and a lead reviewer, and receives a validated, read-only report.
 
-Build the full journey with simulated reviews first. That lets us test failures,
-reconnection, and partial coverage before model behavior or cost enters the picture.
+Learn Python API calls while building the PR preview. Once it works, explore
+agent behavior alongside the rest of the application. Use simulated responses
+in routine tests to reproduce failures, reconnection, and partial coverage.
 
 ## How to use this plan
 
-Each numbered item is one candidate OpenSpec change. All are planned. The names
-below are for tracking and do not imply an existing proposal. **Needs** lists
-direct dependencies by number. Phases group milestones, so independent work can
-start as soon as its dependencies are met.
-
-| Phase | Changes | Milestone |
-| --- | --- | --- |
-| [1. Preview](#1-preview) | 01–03 | A developer can inspect a public PR without starting a review. |
-| [2. Execution and progress](#2-execution-and-progress) | 04–08 | A confirmed, simulated run continues through a disconnect. |
-| [3. Results and recovery](#3-results-and-recovery) | 09–10 | The entire browser journey works with deterministic outcomes. |
-| [4. Review engine](#4-review-engine) | 11–15 | The same journey works with revision-scoped tools and four agents. |
-| [5. Public access](#5-public-access) | 16 | Review admission is bounded and release checks are repeatable. |
-
-Start **01** and **02** independently. After **02**, repository work in **11** can
-proceed alongside the UI. After **04**, confirmation, report retrieval, and admission
-controls can be tested separately. The report comes before the stream so tests can
-prove that results are readable the instant completion is announced.
+Each of the 16 planned changes has a stable ID and its own acceptance checks.
+**Needs** lists direct dependencies by ID. The five phases group related work.
+Follow the [recommended work order](#recommended-work-order) to reach Python
+and agents early, or reorder independent work as we learn.
 
 The [product scope](IDEA.md), [user flows](USER_FLOWS.md), and [system flows](SYSTEM_FLOWS.md)
 describe the intended experience. The [API guide](API-CONTRACT.md) describes shared
 conventions. FastAPI-generated OpenAPI owns implemented REST details. Set exact
 routes, payloads, policy values, and tools in the relevant feature change.
+
+## Vertical slices and end-to-end milestones
+
+A vertical slice connects the parts of PRism a developer needs to accomplish
+one goal. For example, 01 supplies the form, 02 retrieves PR data, and 03
+connects them. Each change can pass its own checks. The preview slice is
+complete when a developer can submit a URL and inspect the result in the browser.
+
+Read the milestones in the suggested work order. Each row lists the changes
+that contribute to the demonstration, building on earlier work. Milestone 2
+is a backend learning checkpoint. The other five exercise user flows through
+the browser and API. Use simulated GitHub and model responses for repeatable checks.
+
+| Milestone | Change IDs | What to demonstrate |
+| --- | --- | --- |
+| 1. [Preview a PR](#1-preview) | 01–03 | Submit a public PR URL and see the matching revision. Edit the URL and watch the preview clear. Verify that no review or model call started. |
+| 2. [Trace one specialist](#4-review-engine) | 11–12 | Run one specialist on a sample diff. Follow a read-only tool call to a supporting file at the same revision and inspect the structured result. |
+| 3. [Confirm and start](#2-execution-and-progress) | 04–05 | Delay the progress stream and double-click the confirmation button. Verify that exactly one review starts. A changed revision requires fresh confirmation. |
+| 4. [Follow live progress](#2-execution-and-progress) | 06–08 | Follow a controlled run on the dashboard. Drop the stream, reconnect to the same review ID, and verify the report is readable through the API as soon as completion arrives. |
+| 5. [Inspect a validated report](#3-results-and-recovery) | 06, 09, 11–15 | Follow one confirmed revision through the specialists and lead to the browser. Open a finding at the reviewed revision. Repeat with one specialist failing and check that the report names the gap. |
+| 6. [Recover and retry](#3-results-and-recovery) | 09–10 | Simulate lead failure and verify that no draft appears. Choose Retry and check that the refreshed preview starts no work. Confirm it to start a new review with a new ID. |
+
+Before [public access](#5-public-access), use **16** to verify that excess
+requests start no work and that finished runs release capacity. Run the
+[release checks](#release-checks) against the combined product.
+
+## Recommended work order
+
+Changes 01 and 02 can start independently. Once 03 connects them, use that
+working request as the starting point for repository tools and a first agent.
+
+| Step | Change ID | Focus |
+| --- | --- | --- |
+| 1 | 01 | Establish the submission screen. |
+| 2 | 02 | Trace a FastAPI request through Pydantic and a Python HTTP client to GitHub. |
+| 3 | 03 | Connect the form and inspect how API responses and errors reach the browser. |
+| 4 | 11 | Read diffs and supporting files at a fixed revision. Explore pagination and missing data. |
+| 5 | 12 | Run one specialist, inspect its tool calls and structured output, then compare all three roles. |
+| 6 | 04 | Learn how Python manages a background review and its in-memory state. |
+| 7 | 13 | Use asyncio to run specialists concurrently and isolate timeouts. |
+| 8 | 06 | Model review outcomes and serialize reports with Pydantic. |
+| 9 | 14 | Check how the lead handles duplicate, conflicting, or unsupported findings. |
+| 10 | 07 | Stream progress from Python with SSE. Verify the report is readable when completion arrives. |
+| 11 | 05 | Connect confirmation to session creation and prevent duplicate starts. |
+| 12 | 08 | Follow the same review through a browser disconnect and reconnection. |
+| 13 | 15 | Trace one review ID through the integrated engine and API. |
+| 14 | 09 | Present findings and explain missing coverage. |
+| 15 | 10 | Test recovery and distinguish a retry from a reconnect. |
+| 16 | 16 | Limit public usage and verify that runs release capacity. |
+
+### Optional learning experiments
+
+- **After 03**, use a small sample diff to compare a direct Python model call
+  with a single reviewer agent. Inspect the response and try validating it with Pydantic.
+- **During 11–12**, give that reviewer one read-only tool. Compare a diff alone
+  with the same diff plus a supporting file. What evidence changes the finding?
+- **During 13–14**, compare sequential and concurrent reviews on the same input.
+  Then check which issues the lead kept, corrected, or missed.
+
+These exercises are optional and need no separate proposal. Follow the
+[experiment guidance](TECH-STACK.md#learning-experiments). The acceptance
+checks below still apply regardless of the order we choose.
 
 ## 1. Preview
 

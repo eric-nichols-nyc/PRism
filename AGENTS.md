@@ -4,6 +4,31 @@ PRism helps developers review public GitHub pull requests. The MVP is read-only.
 Three specialists review correctness, architecture, and testing in parallel.
 A lead reviewer validates the findings before the developer sees the report.
 
+## Learning and collaboration
+
+The developer knows React, TypeScript, JavaScript, and Next.js. Handle familiar
+frontend work efficiently. Spend teaching time on Python API development and
+AI agents, especially where the developer will need to debug them independently.
+
+- Work through unfamiliar backend behavior in small, runnable steps. Trace a
+  request from FastAPI through Pydantic validation to an outbound GitHub call
+  and back. Show what happens when the request fails.
+- Explain Python idioms as they arise. Use JavaScript comparisons when useful
+  and point out where the analogy breaks down, especially with `asyncio`.
+- For agent work, follow one run through tool selection, tool results, and
+  structured output before introducing concurrency. Show how to inspect
+  progress, isolate failures, and evaluate findings.
+- Before a consequential decision, explain the trade-off and recommend an
+  approach. Keep routine choices moving. Prefer straightforward code until
+  the developer can see what an abstraction buys us.
+- Offer a hands-on check, such as predicting what the other agents will do
+  when one times out. After a backend or agent change, briefly summarize what
+  we learned, why we chose the approach, and how to reproduce the behavior.
+
+Small, disposable [learning experiments](docs/TECH-STACK.md#learning-experiments)
+can run outside the feature workflow. Use OpenSpec for changes that become part
+of the application. Keep experiments separate from routine tests.
+
 ## Find the relevant context
 
 Read the documents that apply to the task before proposing or implementing a change.
@@ -14,6 +39,7 @@ Read the documents that apply to the task before proposing or implementing a cha
 - [Architecture](docs/ARCHITECTURE.md) describes service boundaries, review state, and recovery.
 - [API contract](docs/API-CONTRACT.md) describes shared conventions and proposed endpoints. FastAPI-generated OpenAPI defines the implemented REST contract.
 - [Technology stack](docs/TECH-STACK.md) distinguishes selected technologies from open decisions.
+- [Roadmap](docs/ROADMAP.md#recommended-work-order) gives a suggested sequence and learning goals.
 - [Design direction](docs/DESIGN.md) and [mockups](docs/images/) guide UI work.
 
 Treat draft documents as context. Use [current specs](openspec/specs/) for established
