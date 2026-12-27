@@ -85,6 +85,8 @@ checks below still apply regardless of the order we choose.
 
 ### 01 · `establish-ui-foundation`
 
+**Complete** · [OpenSpec change](../openspec/changes/archive/2026-12-27-establish-ui-foundation/proposal.md)
+
 **Needs** none. Build the responsive shell for the [submission view](DESIGN.md#visual-references).
 
 - At desktop and mobile widths, the header, URL field, and primary action fit without horizontal scrolling. The dark theme, typography, and centered layout follow the design guide.

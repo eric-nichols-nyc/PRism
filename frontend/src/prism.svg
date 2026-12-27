@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 128" fill="none">
+  <defs>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x2="366">
+      <stop stop-color="#a589ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#efeaff"/>
+    </linearGradient>
+    <linearGradient id="rays" gradientUnits="userSpaceOnUse" x1="427" x2="800">
+      <stop stop-color="#fff"/>
+      <stop offset=".1" stop-color="#c8a3ff"/>
+      <stop offset="1" stop-color="#9760ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".85" y2="1">
+      <stop stop-color="#e5d6ff"/>
+      <stop offset=".34" stop-color="#9576ed" stop-opacity=".5"/>
+      <stop offset=".64" stop-color="#433684" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#bda1ff" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/>
+      <stop offset=".18" stop-color="#d3b7ff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#8248ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#glass)" stroke="#cbb7ff" stroke-linejoin="round" d="M400 13 344 108H456Z"/>
+  <path fill="url(#glass)" stroke="#aa92ff" d="M400 13 413 82 456 108Z"/>
+  <path fill="#9780ff" fill-opacity=".32" stroke="#d8caff" d="M344 108 413 82 456 108Z"/>
+  <path d="M400 13 350 104 413 82Z" stroke="#e9e2ff" stroke-opacity=".45"/>
+  <path d="M0 70H366" stroke="url(#beam)" stroke-width="1.4"/>
+  <path d="M0 67 366 69V71L0 73Z" fill="url(#beam)" opacity=".25"/>
+  <path d="M366 70 427 59 435 73Z" fill="#dacaff" opacity=".65"/>
+  <path d="M427 59 800 0V126L435 73Z" fill="url(#rays)" opacity=".12"/>
+  <path d="M427 59 800 0M429 62 800 32M431 66 800 66M433 70 800 98M435 73 800 126" stroke="url(#rays)" stroke-width="1.3"/>
+  <ellipse cx="366" cy="70" rx="28" ry="12" fill="url(#light)"/>
+  <ellipse cx="431" cy="66" rx="31" ry="20" fill="url(#light)"/>
+  <ellipse cx="400" cy="13" rx="9" ry="7" fill="url(#light)"/>
+</svg>
