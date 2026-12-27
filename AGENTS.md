@@ -56,6 +56,12 @@ before creating one. Use the matching [Codex skill](.agents/skills/) for each st
 1. Use `openspec-explore` when requirements or tradeoffs need clarification.
 2. Use `openspec-propose` for one focused feature. Include scope, dependencies,
    observable scenarios, failure cases, design decisions, and testable tasks.
+   - When a new change introduces unfamiliar concepts, add a short **Learning
+     objectives** section to `proposal.md`. Focus on Python API calls and agent
+     behavior where relevant. Keep these goals separate from acceptance criteria.
+   - When a change completes a [vertical slice](docs/ROADMAP.md#vertical-slices-and-end-to-end-milestones),
+     include end-to-end scenarios in its `spec.md` that demonstrate the roadmap
+     milestone across all contributing changes. Include verification in `tasks.md`.
 3. Use `openspec-update-change` when requirements or design decisions change.
    Keep the proposal, specs, design, and tasks consistent.
 4. Use `openspec-apply-change` to implement the selected change. Follow its tasks,
